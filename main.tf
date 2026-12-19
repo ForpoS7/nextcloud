@@ -11,7 +11,7 @@ terraform {
 variable "zone" {
   type        = string
   description = "Зона доступности виртуальной машины и подсети"
-  default     = "ru-central1-a"
+  default     = "ru-central1-d"
 }
 
 variable "ssh_public_key_path" {
