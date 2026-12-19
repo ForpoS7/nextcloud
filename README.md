@@ -8,8 +8,6 @@
 
 ## Подготовка управляющего компьютера
 
-На Windows используются PowerShell, Terraform, Yandex Cloud CLI, SSH и Ubuntu WSL с Ansible. У пользователя `vvot20` уже настроен профиль YC CLI и имеется публичный ключ `$env:USERPROFILE/.ssh/id_ed25519.pub`. При использовании другого ключа передайте его публичную часть через `TF_VAR_ssh_public_key_path`, а приватную — параметром `-PrivateKeyPath` скрипта запуска.
-
 При первоначальной установке инструментов в Ubuntu WSL выполните из PowerShell:
 
 ```powershell
@@ -32,11 +30,7 @@ wsl -d Ubuntu --cd $ansibleDir --exec bash -lc 'ANSIBLE_CONFIG="$PWD/ansible.cfg
 wsl -d Ubuntu --exec bash -lc '"$HOME/.local/share/vvot-nextcloud/bin/ansible-galaxy" collection install "git+https://github.com/ansible-collections/community.postgresql.git,4.2.4" "git+https://github.com/ansible-collections/community.general.git,10.7.0"'
 ```
 
-Эти команды выполняются один раз на управляющем компьютере.
-
 ## 1. Развёртывание Terraform
-
-Откройте PowerShell в корне проекта.
 
 ```powershell
 yc config profile activate vvot20
@@ -51,13 +45,7 @@ $ip
 terraform output -raw nextcloud_url
 ```
 
-На этапе `apply` подтвердите создание пяти ресурсов. Единый state хранится в корне проекта. Образ Ubuntu берётся из семейства Marketplace `ubuntu-2404-lts`. ВМ имеет 4 vCPU, 8 ГБ ОЗУ, SSD 20 ГБ, прерываемый режим и публичный IPv4. Сеть использует подсеть `10.77.20.0/24` в зоне `ru-central1-d`, указанной преподавателем для контрольной работы.
-
-Повторите `terraform apply`, чтобы проверить идемпотентность инфраструктуры. Ожидается `No changes`.
-
 ## 2. Запуск Ansible
-
-Сгенерируйте два независимых пароля в переменных окружения PowerShell. Используйте тот же терминал для повторных запусков. Для входа в Nextcloud вставьте пароль из буфера обмена.
 
 ```powershell
 $env:NEXTCLOUD_DB_PASSWORD = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
@@ -73,7 +61,7 @@ Playbook ждёт доступности SSH, устанавливает пак�
 
 Виртуальный хост создаётся из Jinja2-шаблона. Apache обслуживает HTTP, имя `files.vvot20.itiscl.ru` и публичный IP. Секреты остаются в текущем окружении, а задачи Ansible, использующие их, помечены `no_log`.
 
-Для проверки повторно запустите в том же окне:
+Для проверки повторно запустить:
 
 ```powershell
 & .\run-ansible.ps1
@@ -91,15 +79,15 @@ curl.exe -sI http://files.vvot20.itiscl.ru/
 curl.exe -sI "http://$ip/"
 ```
 
-`dig` должен вернуть тот же IPv4, что и Terraform. Оба HTTP-запроса должны отвечать кодом 200 или 302. Откройте в браузере домен и IPv4, затем войдите под `admin` с паролем из буфера обмена. При необходимости повторно скопируйте его с помощью `Set-Clipboard -Value $env:NEXTCLOUD_ADMIN_PASSWORD`.
+`dig` вернет тот же IPv4, что и Terraform.
 
-Для проверки конфигурации зайдите на ВМ по SSH:
+Для проверки конфигурации на ВМ по SSH:
 
 ```powershell
 ssh -i "$env:USERPROFILE/.ssh/id_ed25519" "ubuntu@$ip"
 ```
 
-В Linux-терминале ВМ выполните команды чтения:
+В Linux-терминале ВМ команды чтения:
 
 ```bash
 ls -ld /var/www/nextcloud /var/www/nextcloud-data
@@ -115,25 +103,12 @@ exit
 
 ## 4. Удаление облачных ресурсов
 
-После демонстрации в PowerShell из корня проекта:
-
 ```powershell
 $env:YC_TOKEN = (yc iam create-token)
 terraform destroy
 terraform state list
 yc dns zone list-records vvot20
 ```
-
-Подтвердите удаление пяти ресурсов. В конце `terraform state list` должен быть пуст, а запись `files.vvot20.itiscl.ru.` исчезнет. Публичная DNS-зона продолжит существовать, поскольку она читается как источник данных.
-
-## Сценарий скринкаста (до 15 минут)
-
-1. Покажите репозиторий, `main.tf`, Ansible Playbook и шаблон Apache.
-2. Запустите Terraform и покажите итог создания ВМ и DNS-записи, затем публичный адрес.
-3. Запустите Ansible Playbook и покажите `PLAY RECAP`. При повторном запуске покажите идемпотентность. Долгое ожидание загрузки пакетов и архива можно вырезать.
-4. Выполните `dig`, покажите DNS-запись через YC CLI, HTTP-проверки и вход в Nextcloud.
-5. Через SSH покажите каталоги, виртуальный хост, включённый сайт, базу PostgreSQL, версию Nextcloud и trusted domains.
-6. Выполните `terraform destroy` и покажите пустой state.
 
 ## Официальная документация
 
