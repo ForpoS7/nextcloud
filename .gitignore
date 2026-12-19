@@ -1,0 +1,11 @@
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash*.log
+.env
+ansible/inventory.ini
+ansible/known_hosts*
+.venv/
+__pycache__/
