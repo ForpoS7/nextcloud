@@ -28,22 +28,13 @@ $inventoryPath = Join-Path $ansibleDir 'inventory.ini'
 ) | Set-Content -LiteralPath $inventoryPath -Encoding ascii
 
 $resolvedKey = (Resolve-Path -LiteralPath $PrivateKeyPath).Path
-$wslKey = (wsl -d Ubuntu --exec wslpath -a $resolvedKey).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $wslKey) {
-    throw 'Could not resolve SSH key in WSL.'
-}
-$wslAnsibleDir = (wsl -d Ubuntu --exec wslpath -a $ansibleDir).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $wslAnsibleDir) {
-    throw 'Could not resolve Ansible directory in WSL.'
-}
-
 $originalWslEnv = $env:WSLENV
 try {
     $forwarded = @($originalWslEnv -split ':' | Where-Object {
         $_ -and ($_ -split '/')[0] -notin @('NEXTCLOUD_DB_PASSWORD', 'NEXTCLOUD_ADMIN_PASSWORD')
     })
     $env:WSLENV = ($forwarded + 'NEXTCLOUD_DB_PASSWORD' + 'NEXTCLOUD_ADMIN_PASSWORD') -join ':'
-    wsl -d Ubuntu --cd $wslAnsibleDir --exec bash ./run.sh $wslKey
+    wsl -d Ubuntu --cd $ansibleDir --exec bash ./run.sh $resolvedKey
     $ansibleExit = $LASTEXITCODE
 } finally {
     $env:WSLENV = $originalWslEnv

@@ -20,7 +20,7 @@ wsl -d Ubuntu --exec bash -lc '"$HOME/.local/share/vvot-nextcloud/bin/pip" insta
 Из корня репозитория установите коллекции Ansible:
 
 ```powershell
-$ansibleDir = (wsl -d Ubuntu --exec wslpath -a (Resolve-Path .\ansible).Path).Trim()
+$ansibleDir = (Resolve-Path .\ansible).Path
 wsl -d Ubuntu --cd $ansibleDir --exec bash -lc 'ANSIBLE_CONFIG="$PWD/ansible.cfg" "$HOME/.local/share/vvot-nextcloud/bin/ansible-galaxy" collection install -r requirements.yml'
 ```
 

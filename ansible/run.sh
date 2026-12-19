@@ -15,7 +15,8 @@ export ANSIBLE_CONFIG="$PWD/ansible.cfg"
 # Ansible runs in Linux. Temporary copy avoids insecure DrvFs key permissions.
 key_dir="$(mktemp -d)"
 trap 'rm -f -- "$key_dir/key"; rmdir -- "$key_dir"' EXIT
-install -m 600 -- "$1" "$key_dir/key"
+private_key="$(wslpath -a "$1")"
+install -m 600 -- "$private_key" "$key_dir/key"
 
 ansible_playbook="${HOME}/.local/share/vvot-nextcloud/bin/ansible-playbook"
 "$ansible_playbook" -i inventory.ini --private-key "$key_dir/key" \
