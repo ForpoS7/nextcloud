@@ -60,8 +60,13 @@ terraform output -raw nextcloud_url
 Сгенерируйте два независимых пароля в переменных окружения PowerShell. Используйте тот же терминал для повторных запусков. Для входа в Nextcloud вставьте пароль из буфера обмена.
 
 ```powershell
-$env:NEXTCLOUD_DB_PASSWORD = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
-$env:NEXTCLOUD_ADMIN_PASSWORD = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 24
+$rng.GetBytes($bytes)
+$env:NEXTCLOUD_DB_PASSWORD = [Convert]::ToBase64String($bytes)
+$rng.GetBytes($bytes)
+$env:NEXTCLOUD_ADMIN_PASSWORD = [Convert]::ToBase64String($bytes)
+$rng.Dispose()
 Set-Clipboard -Value $env:NEXTCLOUD_ADMIN_PASSWORD
 
 & .\run-ansible.ps1
